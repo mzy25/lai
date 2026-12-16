@@ -1074,16 +1074,17 @@ def fig_19_1_topologies():
 def fig_21_1_world_model_uses():
     fig, ax = plt.subplots(figsize=(10.6, 5.8))
     ax.set_xlim(0, 10.6); ax.set_ylim(0, 7.2); ax.axis("off")
-    ax.text(5.3, 6.8, "世界模型的四条用法：瓶颈各不相同", ha="center",
+    ax.text(5.3, 6.8, "世界模型的五种用法：瓶颈各不相同", ha="center",
             fontsize=11, fontweight="bold", color=INK)
     boxes = [
-        (0.3, 4.2, "规划与控制\nV-JEPA 2-AC / Dreamer\n瓶颈：动作空间、评估器", BLUE),
-        (5.4, 4.2, "训练环境\nGenie 3\n瓶颈：动作空间、一致性", GREEN),
-        (0.3, 1.3, "合成数据与 sim-to-real\nCosmos Transfer/Predict\n瓶颈：物理真实度", ORANGE),
-        (5.4, 1.3, "评估\n可重复的测试环境\n瓶颈：覆盖度", PURPLE),
+        (0.3, 4.2, 3.2, "规划与控制\nV-JEPA 2-AC / Dreamer\n瓶颈：动作空间、评估器", BLUE, 8.0),
+        (3.7, 4.2, 3.2, "训练环境\nGenie 3\n瓶颈：动作空间、一致性", GREEN, 8.0),
+        (7.1, 4.2, 3.2, "合成数据与 sim-to-real\nCosmos Transfer/Predict\n瓶颈：物理真实度", ORANGE, 8.0),
+        (0.3, 1.3, 4.7, "评估\n可重复的测试环境\n瓶颈：覆盖度", PURPLE, 8.5),
+        (5.4, 1.3, 4.7, "训练信号\nBridge-WAM / Next-WAM\n瓶颈：预测怎么转成控制收益", GRAY, 8.5),
     ]
-    for x, y, text, color in boxes:
-        _box(ax, x, y, 4.7, 2.2, text, color["l"], color["d"], fs=8.5)
+    for x, y, w, text, color, fs in boxes:
+        _box(ax, x, y, w, 2.2, text, color["l"], color["d"], fs=fs)
     ax.text(5.3, 0.45, "生成一帧可以实时；把模型放进规划器反复采样，才是分钟级。",
             ha="center", fontsize=8.5, color=GRAY["d"])
     return save_fig(fig, "fig_21_1_world_model_uses.png")

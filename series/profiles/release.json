@@ -1,6 +1,6 @@
 {
-  "version": "0.4.13",
-  "date": "2026-12-15",
+  "version": "0.4.14",
+  "date": "2026-12-16",
   "contract": {
     "terms_min": 600,
     "projects": 4,

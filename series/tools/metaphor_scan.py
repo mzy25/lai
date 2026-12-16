@@ -11,6 +11,7 @@
 用法：
   python3 series/tools/metaphor_scan.py            # 全量扫描
   python3 series/tools/metaphor_scan.py --audit    # 台账对账明细（只报告）
+  python3 series/tools/metaphor_scan.py --fix-lines # 按装置词就近重写台账行号引用
   python3 series/tools/metaphor_scan.py --selftest # 纯函数自测
   python3 series/tools/metaphor_scan.py --strict   # WARN 退 1（默认 exit 0）
 """
@@ -221,11 +222,10 @@ def scan_caps(corpus):
 
 def scan_drift(rows, corpus):
     out = []
-    rx = re.compile(r"(§\d+(?:\.\d+)?|T\d|支线导言|支线附录)\s*L(\d+)")
     for i, name, retired, toks, ln in rows:
         if retired or "复议" in ln or name in A3_EXEMPT or not toks:
             continue
-        for m in rx.finditer(ln):
+        for m in DRIFT_RX.finditer(ln):
             key, num = m.group(1), int(m.group(2))
             L = corpus.get(key)
             if not L or num > len(L):
@@ -234,6 +234,43 @@ def scan_drift(rows, corpus):
             if not near(window, toks):
                 out.append((i, name, key, num))
     return out
+
+
+DRIFT_RX = re.compile(r"(§\d+(?:\.\d+)?|T\d|支线导言|支线附录)\s*L(\d+)")
+
+
+def fix_drift_lines(rows, corpus):
+    """按装置词在目标章的就近命中，重写台账里的行号引用；返回改动列表。"""
+    lines = LEDGER.read_text(encoding="utf-8").splitlines()
+    changed = []
+    for i, name, retired, toks, ln in rows:
+        if retired or "复议" in ln or name in A3_EXEMPT or not toks:
+            continue
+        new_ln = ln
+        for m in list(DRIFT_RX.finditer(ln)):
+            key, num = m.group(1), int(m.group(2))
+            L = corpus.get(key)
+            if not L or num > len(L):
+                continue
+            window = "\n".join(L[max(0, num - 3):num + 2])
+            if near(window, toks):
+                continue
+            cand = [idx for idx, line in enumerate(L, 1)
+                    if any(t in line for t in toks)]
+            if not cand:
+                cand = [idx for idx, line in enumerate(L, 1) if near(line, toks)]
+            if not cand:
+                continue
+            new = min(cand, key=lambda x: abs(x - num))
+            if new != num:
+                new_ln = re.sub(re.escape(m.group(0)) + r"(?!\d)",
+                                f"{key} L{new}", new_ln, count=1)
+                changed.append((i, name, key, num, new))
+        if new_ln != ln:
+            lines[i - 1] = new_ln
+    if changed:
+        LEDGER.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return changed
 
 
 def near(window: str, toks: list[str]) -> bool:
@@ -272,6 +309,13 @@ def main() -> int:
         return 0
     rows = load_ledger()
     corpus = load_chapters()
+    if "--fix-lines" in args:
+        fixed = fix_drift_lines(rows, corpus)
+        for i, name, key, old, new in fixed:
+            print(f"  [fix-lines] L{i} {name} → {key} L{old}→L{new}")
+        if fixed:
+            rows = load_ledger()
+            corpus = load_chapters()
     a = audit_ledger()
     print(f"metaphor_scan：台账数据行 {len(rows)} ／ 章节文件 {len(corpus)}")
     print(f"\n[A0] 台账审计：活跃 {a['active']}／零命中 {len(a['zero'])}"

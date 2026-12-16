@@ -66,7 +66,7 @@
 | `row_check.py` | `style/句长基准.md` 与实测逐列对账；`--fix` 回写数值并记入变更史 | 门禁（收尾链） |
 | `first_use_scan.py` | 术语首现／总账核对；`--all --ledger-only --strict`；`--check-rules` | 门禁（收尾链＋CI） |
 | `residue_scan.py` | 修复批残留模式复扫（EXPECT0；可传章文件限定） | 门禁（收尾链） |
-| `metaphor_scan.py` | 喻体候选扫描；`--strict` 进收尾链 | 门禁（收尾链） |
+| `metaphor_scan.py` | 喻体候选扫描；`--strict` 进收尾链；`--fix-lines` 按装置词就近重写台账行号 | 门禁（收尾链） |
 | `reference_lint.py` | 跨章回指、旧词残留与“后文简称”承诺检查；`--strict` 进收尾链 | 门禁（收尾链） |
 | `ending_check.py` | 末节「回望与下一章」体例：引导句／提示括号／部件标签／电报过渡／每题一问／题量范围（常规 3–6，长章 10–12）／长度 | 门禁（收尾链＋CI） |
 | `cliche_scan.py` | 套话词表扫描（只定位，不判罚） | 测量 |
