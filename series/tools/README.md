@@ -38,7 +38,7 @@
 | --- | --- | --- |
 | `build_site.py` | 章稿 → `series/dist/`（HTML／index／anchors）；`--selftest` 原子替换回归 | 构建 |
 | `site_template.html` | 页面模板与样式（`build_site.py` 读取） | 数据 |
-| `build_readme.py` | 生成／校验 `series/README.md` 章节表；`--check` 另验根 README 组标签与版本号 | 构建／CI |
+| `build_readme.py` | 生成／校验 `series/README.md` 章节表；`--check` 另验根 README 组标签与版本号、CHANGELOG 首条版本/日期与 release.json 一致 | 构建／CI |
 | `generate_figures.py` | 重生成 `series/figures/`（需 numpy／matplotlib） | 构建 |
 | `fig_common.py` | 配图共用色板与函数（被 `generate_figures.py` 引用） | 模块 |
 | `sub_sup_convert.py` | 上下标与 `^`／`~` 字形转换（被 `build_site.py` 引用） | 模块／CLI |

@@ -4,7 +4,7 @@
 
 结构单一来源：profiles/chapters.json + profiles/routes.json + profiles/release.json。
 章题单一来源：各单元 md 的 H1（display_title 去读法标记与号前缀），文件名只作路径。
---check 另验根 README 的六个组标签与版本号在位。
+--check 另验根 README 的六个组标签与版本号在位，以及 CHANGELOG 首条版本/日期与 release.json 一致。
 
 用法:
     python3 series/tools/build_readme.py            # 写入 series/README.md
@@ -26,6 +26,7 @@ SERIES = HERE.parent
 PROFILES = SERIES / "profiles"
 OUT = SERIES / "README.md"
 ROOT_README = SERIES.parent / "README.md"
+CHANGELOG = SERIES.parent / "CHANGELOG.md"
 
 sys.path.insert(0, str(HERE))
 from prose_common import display_title  # noqa: E402
@@ -51,6 +52,20 @@ def root_issues(root_text: str, parts: list[dict], version: str) -> list[str]:
               if norm_label(p["label"]) not in flat]
     if version and f"v{version}" not in root_text:
         issues.append(f"根 README 缺版本号：v{version}")
+    return issues
+
+
+def changelog_issues(text: str, version: str, date: str = "") -> list[str]:
+    """CHANGELOG 首个版本标题须与 release.json 的版本/日期一致。"""
+    head = next((ln.strip() for ln in text.splitlines() if ln.startswith("## ")), "")
+    m = re.match(r"^##\s+v?([0-9]+\.[0-9]+\.[0-9]+)\s+[—-]\s+(\d{4}-\d{2}-\d{2})\s*$", head)
+    if not m:
+        return [f"CHANGELOG 首条版本标题格式异常：{head or '(空)'}"]
+    issues = []
+    if version and m.group(1) != version:
+        issues.append(f"CHANGELOG 首条版本 {m.group(1)} ≠ release.json {version}")
+    if date and m.group(2) != date:
+        issues.append(f"CHANGELOG 首条日期 {m.group(2)} ≠ release.json {date}")
     return issues
 
 
@@ -161,6 +176,12 @@ def selftest() -> int:
                == ["根 README 缺组标签：开篇 · 总览与读法", "根 README 缺版本号：v0.3.6"])
     headline, title = unit_headline(_fake_chapters(
         {"zero": 4, "build": 9, "law": 5, "drive": 5, "frontier": 2, "branch": 6}))
+    cl_ok = (changelog_issues("## v0.3.6 — 2026-11-16\n", "0.3.6", "2026-11-16") == []
+             and changelog_issues("## v0.3.6 — 2026-11-16\n", "0.3.7", "2026-11-16")
+             == ["CHANGELOG 首条版本 0.3.6 ≠ release.json 0.3.7"]
+             and changelog_issues("## v0.3.6 — 2026-11-16\n", "0.3.6", "2026-11-17")
+             == ["CHANGELOG 首条日期 2026-11-16 ≠ release.json 2026-11-17"]
+             and changelog_issues("no heading\n", "0.3.6", "2026-11-16")[0].startswith("CHANGELOG 首条版本标题格式异常"))
     count_ok = (headline.startswith("> 31 个阅读单元：开篇 4 节")
                 and title == "## 31 个单元")
     bad_ok = False
@@ -169,7 +190,7 @@ def selftest() -> int:
             {"zero": 4, "build": 9, "law": 5, "drive": 5, "frontier": 2, "branch": 5}))
     except ValueError:
         bad_ok = True
-    ok = root_ok and count_ok and bad_ok
+    ok = root_ok and count_ok and bad_ok and cl_ok
     print("build_readme selftest:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
@@ -199,6 +220,17 @@ def main() -> int:
                 print(x, file=sys.stderr)
             return 1
         print("根 README 组标签与版本号: OK")
+        rel = load("release.json")
+        if not CHANGELOG.is_file():
+            print(f"CHANGELOG 缺失：{CHANGELOG}", file=sys.stderr)
+            return 1
+        cl_issues = changelog_issues(CHANGELOG.read_text(encoding="utf-8"),
+                                     rel.get("version", ""), rel.get("date", ""))
+        if cl_issues:
+            for x in cl_issues:
+                print(x, file=sys.stderr)
+            return 1
+        print("CHANGELOG 版本/日期: OK")
         return 0
     OUT.write_text(text, encoding="utf-8", newline="\n")
     print(f"✓ {OUT.relative_to(SERIES)}（{len(text.splitlines())} 行）")
